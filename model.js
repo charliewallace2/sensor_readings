@@ -3,6 +3,7 @@ const temperatureCanvas = document.getElementById("temperature-chart");
 const distanceCmCanvas = document.getElementById("distance-cm-chart");
 const distanceInCanvas = document.getElementById("distance-in-chart");
 const statusMessage = document.getElementById("dashboard-status");
+const MAX_DISTANCE_READINGS = 25;
 
 const temperatureChart = new Chart(temperatureCanvas, {
     type: "line",
@@ -56,7 +57,8 @@ const distanceCmChart = new Chart(distanceCmCanvas, {
                 }
             },
             y: {
-                beginAtZero: true,
+                min: 25,
+                max: 100,
                 title: { display: true, text: "Distance (cm)" }
             }
         }
@@ -88,7 +90,8 @@ const distanceInChart = new Chart(distanceInCanvas, {
                 }
             },
             y: {
-                beginAtZero: true,
+                min: 25 / 2.54,
+                max: 100 / 2.54,
                 title: { display: true, text: "Distance (inches)" }
             }
         }
@@ -161,12 +164,13 @@ async function refreshTemperatureChart() {
 async function loadDistanceCharts() {
     try {
         const readings = await loadReadings("/api/sensor-readings/distance-cm");
+        const recentReadings = readings.slice(-MAX_DISTANCE_READINGS);
 
-        distanceCmChart.data.datasets[0].data = distancePoints(readings);
+        distanceCmChart.data.datasets[0].data = distancePoints(recentReadings);
         distanceCmChart.update();
 
         distanceInChart.data.datasets[0].data =
-            distancePoints(readings, 1 / 2.54);
+            distancePoints(recentReadings, 1 / 2.54);
         distanceInChart.update();
     } catch (error) {
         console.error("Could not load distance readings:", error);
