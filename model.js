@@ -4,6 +4,74 @@ const distanceCmCanvas = document.getElementById("distance-cm-chart");
 const distanceInCanvas = document.getElementById("distance-in-chart");
 const statusMessage = document.getElementById("dashboard-status");
 const MAX_DISTANCE_READINGS = 25;
+const DISTANCE_GAP_THRESHOLD_MS = 15 * 60 * 1000;
+
+function formatGapDuration(durationMs) {
+    const totalMinutes = Math.round(durationMs / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+const distanceGapPlugin = {
+    id: "distanceReadingGaps",
+    afterDatasetsDraw(chart) {
+        const dataset = chart.data.datasets[0];
+        const xScale = chart.scales.x;
+        if (!dataset || !xScale || dataset.data.length < 2) {
+            return;
+        }
+
+        const { ctx, chartArea } = chart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(
+            chartArea.left,
+            chartArea.top,
+            chartArea.right - chartArea.left,
+            chartArea.bottom - chartArea.top
+        );
+        ctx.clip();
+
+        for (let index = 1; index < dataset.data.length; index += 1) {
+            const previous = dataset.data[index - 1];
+            const current = dataset.data[index];
+            const durationMs = current.x - previous.x;
+            if (durationMs <= DISTANCE_GAP_THRESHOLD_MS) {
+                continue;
+            }
+
+            const startX = xScale.getPixelForValue(previous.x);
+            const endX = xScale.getPixelForValue(current.x);
+            const left = Math.min(startX, endX);
+            const width = Math.abs(endX - startX);
+            const label = `No readings for ${formatGapDuration(durationMs)}`;
+
+            ctx.fillStyle = "rgba(231, 111, 81, 0.12)";
+            ctx.fillRect(left, chartArea.top, width, chartArea.bottom - chartArea.top);
+            ctx.strokeStyle = "#e76f51";
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(startX, chartArea.top);
+            ctx.lineTo(startX, chartArea.bottom);
+            ctx.moveTo(endX, chartArea.top);
+            ctx.lineTo(endX, chartArea.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.font = "12px system-ui, sans-serif";
+            ctx.fillStyle = "#9c3d2c";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            if (width > ctx.measureText(label).width + 8) {
+                ctx.fillText(label, (startX + endX) / 2, chartArea.top + 4);
+            }
+        }
+
+        ctx.restore();
+    }
+};
 
 const temperatureChart = new Chart(temperatureCanvas, {
     type: "line",
@@ -41,6 +109,7 @@ const distanceCmChart = new Chart(distanceCmCanvas, {
             backgroundColor: "#2a9d8f"
         }]
     },
+    plugins: [distanceGapPlugin],
     options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -74,6 +143,7 @@ const distanceInChart = new Chart(distanceInCanvas, {
             backgroundColor: "#457b9d"
         }]
     },
+    plugins: [distanceGapPlugin],
     options: {
         responsive: true,
         maintainAspectRatio: false,
