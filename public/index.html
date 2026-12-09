@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sensor Dashboard</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, sans-serif;
+            color: #1d3557;
+            background: #f1f5f9;
+        }
+
+        body {
+            margin: 0;
+        }
+
+        main {
+            width: min(1100px, calc(100% - 2rem));
+            margin: 2rem auto;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+            gap: 1rem;
+        }
+
+        .chart-card {
+            min-width: 0;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            background: white;
+            box-shadow: 0 2px 12px rgba(29, 53, 87, 0.08);
+        }
+
+        .temperature-card {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .temperature-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        select {
+            padding: 0.4rem 0.6rem;
+            font: inherit;
+        }
+
+        #dashboard-status {
+            min-height: 1.5em;
+        }
+
+        @media (max-width: 520px) {
+            main {
+                width: calc(100% - 1rem);
+                margin: 1rem auto;
+            }
+
+            .chart-card {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Sensor Dashboard</h1>
+        <p id="dashboard-status" role="status" aria-live="polite">Loading sensor readings...</p>
+
+        <section class="chart-grid" aria-label="Sensor charts">
+            <article class="chart-card temperature-card">
+                <h2>Temperature over time</h2>
+                <div class="temperature-controls">
+                    <label for="temperature-unit">Display unit</label>
+                    <select id="temperature-unit">
+                        <option value="f">Fahrenheit</option>
+                        <option value="c">Celsius</option>
+                    </select>
+                </div>
+                <div class="chart-container">
+                    <canvas id="temperature-chart" aria-label="Temperature readings over time"></canvas>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <h2>Distance over time (centimeters)</h2>
+                <div class="chart-container">
+                    <canvas id="distance-cm-chart" aria-label="Distance readings in centimeters"></canvas>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <h2>Distance over time (inches)</h2>
+                <div class="chart-container">
+                    <canvas id="distance-in-chart" aria-label="Distance readings in inches"></canvas>
+                </div>
+            </article>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="/model.js"></script>
+</body>
+</html>
