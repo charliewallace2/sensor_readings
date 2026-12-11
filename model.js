@@ -7,14 +7,14 @@ const distanceInCanvas = document.getElementById("distance-in-chart");
 const statusMessage = document.getElementById("dashboard-status");
 
 const distanceStateLabelsCm = [
-    "Open",
-    "Partially Open",
-    "Closed"
+    "Open (0 - 60 cm)",
+    "Partially Open (61 - 80 cm)",
+    "Closed (81+ cm)"
 ];
 const distanceStateLabelsIn = [
-    "Open",
-    "Partially Open",
-    "Closed"
+    "Open (0 - 23.6 in)",
+    "Partially Open (24 - 31.5 in)",
+    "Closed (31.8+ in)"
 ];
 const distanceStateColors = ["#7f2339", "#e33474", "#f4b2d6"];
 
