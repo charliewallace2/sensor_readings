@@ -36,7 +36,7 @@ const temperatureChart = new Chart(temperatureCanvas, {
             borderColor: "#197627",
             backgroundColor: "rgba(81, 231, 104, 0.18)",
             fill: true,
-            tension: 0
+            tension: 0.12
         }]
     },
     options: {
