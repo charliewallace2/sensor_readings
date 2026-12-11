@@ -1,6 +1,5 @@
 const temperatureUnit = document.getElementById("temperature-unit");
-const temperatureStartDate = document.getElementById("temperature-start-date");
-const temperatureEndDate = document.getElementById("temperature-end-date");
+const temperatureDate = document.getElementById("temperature-date");
 const temperatureTimeOfDay = document.getElementById("temperature-time-of-day");
 const temperatureCanvas = document.getElementById("temperature-chart");
 const distanceCmCanvas = document.getElementById("distance-cm-chart");
@@ -137,13 +136,12 @@ function timeLabels(readings) {
 }
 
 function temperatureDateRange() {
-    const startValue = temperatureStartDate.value;
-    const endValue = temperatureEndDate.value;
-    if (startValue && endValue && startValue > endValue) {
-        return { error: "Start date must be on or before the end date." };
+    const selectedDate = temperatureDate.value;
+    if (!selectedDate) {
+        return { error: "Select a date to view temperature readings." };
     }
 
-    return { startDate: startValue, endDate: endValue };
+    return { startDate: selectedDate, endDate: selectedDate };
 }
 
 function filterTemperatureReadingsByTime(readings) {
@@ -187,51 +185,6 @@ function distanceStateCounts(readings) {
     return counts;
 }
 
-function dateInputValue(timestamp) {
-    const date = new Date(timestamp);
-    if (!Number.isFinite(date.getTime())) {
-        throw new Error("The server returned a distance reading with an invalid timestamp.");
-    }
-
-    const year = String(date.getFullYear()).padStart(4, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-}
-
-function updateTemperatureDateLimits(readings) {
-    const dateInputs = [temperatureStartDate, temperatureEndDate];
-    if (!readings.length) {
-        dateInputs.forEach((input) => {
-            input.min = "";
-            input.max = "";
-            input.value = "";
-        });
-        return;
-    }
-
-    let earliest = Infinity;
-    let latest = -Infinity;
-    readings.forEach((reading) => {
-        const timestamp = new Date(reading.timestamp).getTime();
-        if (!Number.isFinite(timestamp)) {
-            throw new Error("The server returned a distance reading with an invalid timestamp.");
-        }
-        earliest = Math.min(earliest, timestamp);
-        latest = Math.max(latest, timestamp);
-    });
-
-    const minimumDate = dateInputValue(earliest);
-    const maximumDate = dateInputValue(latest);
-    dateInputs.forEach((input) => {
-        input.min = minimumDate;
-        input.max = maximumDate;
-        if (input.value && (input.value < minimumDate || input.value > maximumDate)) {
-            input.value = "";
-        }
-    });
-}
-
 async function refreshTemperatureChart() {
     const range = temperatureDateRange();
     if (range.error) {
@@ -265,12 +218,9 @@ async function refreshTemperatureChart() {
         temperatureChart.options.scales.y.title.text =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
         temperatureChart.update();
-        let emptyMessage = "No temperature readings have been recorded yet.";
-        if (range.startDate || range.endDate) {
-            emptyMessage = "No temperature readings match the selected date/time filters.";
-        } else if (temperatureTimeOfDay.value !== "all") {
-            emptyMessage = "No temperature readings match the selected time of day.";
-        }
+        const emptyMessage = temperatureTimeOfDay.value === "all"
+            ? "No temperature readings were recorded on the selected date."
+            : "No temperature readings match the selected date and time.";
         statusMessage.textContent = filteredReadings.length
             ? `Updated ${new Date().toLocaleTimeString()}. Showing ${filteredReadings.length} temperature reading(s).`
             : emptyMessage;
@@ -284,7 +234,6 @@ async function loadDistanceCharts() {
     try {
         const readings = await loadReadings("/api/sensor-readings/distance-cm");
         const counts = distanceStateCounts(readings);
-        updateTemperatureDateLimits(readings);
 
         distanceCmChart.data.datasets[0].data = counts;
         distanceCmChart.update();
@@ -298,8 +247,7 @@ async function loadDistanceCharts() {
 }
 
 temperatureUnit.addEventListener("change", refreshTemperatureChart);
-temperatureStartDate.addEventListener("change", refreshTemperatureChart);
-temperatureEndDate.addEventListener("change", refreshTemperatureChart);
+temperatureDate.addEventListener("change", refreshTemperatureChart);
 temperatureTimeOfDay.addEventListener("change", refreshTemperatureChart);
 loadDistanceCharts();
 refreshTemperatureChart();
