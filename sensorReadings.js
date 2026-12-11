@@ -67,11 +67,12 @@ async function getSensorReadings(metric, limit, { startDate, endDate } = {}) {
     }
 
     const hasDateRange = Boolean(startDate || endDate);
-    if (!hasDateRange) {
+    const hasLimit = !hasDateRange && Number.isFinite(limit);
+    if (hasLimit) {
         parameters.push(limit);
     }
 
-    const limitClause = hasDateRange ? "" : "LIMIT ?";
+    const limitClause = hasLimit ? "LIMIT ?" : "";
     const rows = await query(
         `SELECT reading.recorded_at AS timestamp, reading.${metric} AS value
          FROM sensor_readings AS reading

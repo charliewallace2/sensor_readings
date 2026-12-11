@@ -157,6 +157,51 @@ function distanceStateCounts(readings) {
     return counts;
 }
 
+function dateInputValue(timestamp) {
+    const date = new Date(timestamp);
+    if (!Number.isFinite(date.getTime())) {
+        throw new Error("The server returned a distance reading with an invalid timestamp.");
+    }
+
+    const year = String(date.getFullYear()).padStart(4, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function updateTemperatureDateLimits(readings) {
+    const dateInputs = [temperatureStartDate, temperatureEndDate];
+    if (!readings.length) {
+        dateInputs.forEach((input) => {
+            input.min = "";
+            input.max = "";
+            input.value = "";
+        });
+        return;
+    }
+
+    let earliest = Infinity;
+    let latest = -Infinity;
+    readings.forEach((reading) => {
+        const timestamp = new Date(reading.timestamp).getTime();
+        if (!Number.isFinite(timestamp)) {
+            throw new Error("The server returned a distance reading with an invalid timestamp.");
+        }
+        earliest = Math.min(earliest, timestamp);
+        latest = Math.max(latest, timestamp);
+    });
+
+    const minimumDate = dateInputValue(earliest);
+    const maximumDate = dateInputValue(latest);
+    dateInputs.forEach((input) => {
+        input.min = minimumDate;
+        input.max = maximumDate;
+        if (input.value && (input.value < minimumDate || input.value > maximumDate)) {
+            input.value = "";
+        }
+    });
+}
+
 async function refreshTemperatureChart() {
     const range = temperatureDateRange();
     if (range.error) {
@@ -205,6 +250,7 @@ async function loadDistanceCharts() {
     try {
         const readings = await loadReadings("/api/sensor-readings/distance-cm");
         const counts = distanceStateCounts(readings);
+        updateTemperatureDateLimits(readings);
 
         distanceCmChart.data.datasets[0].data = counts;
         distanceCmChart.update();

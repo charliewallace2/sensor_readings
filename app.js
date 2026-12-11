@@ -216,7 +216,7 @@ async function handleSensorReading(req, res) {
 app.post("/api/sensor-data", handleSensorReading);
 app.post("/sensor-data", handleSensorReading);
 
-function registerReadingRoute(path, metric, unit) {
+function registerReadingRoute(path, metric, unit, limit = MAX_READINGS) {
     app.get(path, async (req, res) => {
         const { startDate, endDate } = req.query;
         if (
@@ -237,7 +237,7 @@ function registerReadingRoute(path, metric, unit) {
         }
 
         try {
-            const readings = await getSensorReadings(metric, MAX_READINGS, {
+            const readings = await getSensorReadings(metric, limit, {
                 startDate,
                 endDate
             });
@@ -275,7 +275,8 @@ registerReadingRoute(
 registerReadingRoute(
     "/api/sensor-readings/distance-cm",
     SENSOR_READING_METRICS.distanceCm,
-    "cm"
+    "cm",
+    null
 );
 
 export { app };
