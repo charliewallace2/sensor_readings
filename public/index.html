@@ -94,7 +94,6 @@
                     </select>
                     <label for="temperature-date">Date</label>
                     <select id="temperature-date">
-                        <option value="2026-12-08">12/8</option>
                         <option value="2026-12-09">12/9</option>
                         <option value="2026-12-10">12/10</option>
                         <option value="2026-12-11" selected>12/11</option>
@@ -114,16 +113,16 @@
             </article>
 
             <article class="chart-card">
-                <h2>Door position distribution overall (centimeters)</h2>
+                <h2>Temperature distribution</h2>
                 <div class="chart-container">
-                    <canvas id="distance-cm-chart" aria-label="Share of readings with the door open, half-open, and closed, classified in centimeters"></canvas>
+                    <canvas id="temperature-distribution-chart" aria-label="Distribution of 15-minute average temperatures for the selected date and time"></canvas>
                 </div>
             </article>
 
             <article class="chart-card">
-                <h2>Temperature distribution</h2>
+                <h2>Door position distribution overall (centimeters)</h2>
                 <div class="chart-container">
-                    <canvas id="temperature-distribution-chart" aria-label="Distribution of 15-minute average temperatures for the selected date and time"></canvas>
+                    <canvas id="distance-cm-chart" aria-label="Share of readings with the door open, half-open, and closed, classified in centimeters"></canvas>
                 </div>
             </article>
         </section>

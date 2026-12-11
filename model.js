@@ -29,10 +29,10 @@ const temperatureChart = new Chart(temperatureCanvas, {
         datasets: [{
             label: "Temperature",
             data: [],
-            borderColor: "#e76f51",
-            backgroundColor: "rgba(231, 111, 81, 0.18)",
+            borderColor: "#197627",
+            backgroundColor: "rgba(81, 231, 104, 0.18)",
             fill: true,
-            tension: 0.25
+            tension: 0
         }]
     },
     options: {
