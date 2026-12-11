@@ -12,14 +12,13 @@ const distanceStateLabelsCm = [
     "Closed (81+ cm)"
 ];
 const distanceStateColors = ["#7f2339", "#e33474", "#f4b2d6"];
-const temperatureDistributionColors = ["#31228e", "#5081ca", "#6ad6e9", "#c2e6fc"];
+const temperatureDistributionColors = ["#2f46a2", "#5081ca", "#91baed", "#c2e6fc"];
 const TEMPERATURE_BUCKET_MINUTES = 15;
 const temperatureTimePeriods = [
-    { value: "morning", startMinute: 0, endMinute: 288 },
-    { value: "mid-morning", startMinute: 288, endMinute: 576 },
-    { value: "noon", startMinute: 576, endMinute: 864 },
-    { value: "afternoon", startMinute: 864, endMinute: 1152 },
-    { value: "evening", startMinute: 1152, endMinute: 1440 }
+    { value: "morning", startMinute: 0, endMinute: 360 },
+    { value: "mid-day", startMinute: 360, endMinute: 720 },
+    { value: "afternoon", startMinute: 720, endMinute: 1080 },
+    { value: "evening", startMinute: 1080, endMinute: 1440 }
 ];
 let temperatureBuckets = [];
 

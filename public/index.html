@@ -85,6 +85,7 @@
         <section class="chart-grid" aria-label="Sensor charts">
             <article class="chart-card temperature-card">
                 <h2>Temperature over time</h2>
+                <p>Displays 15 minute intervals</p>
                 <div class="temperature-controls">
                     <label for="temperature-unit">Display unit</label>
                     <select id="temperature-unit">
@@ -101,11 +102,10 @@
                     <label for="temperature-time-of-day">Time of day</label>
                     <select id="temperature-time-of-day">
                         <option value="all">All times</option>
-                        <option value="morning">Morning (00:00-04:48)</option>
-                        <option value="mid-morning">Mid-Morning (04:48-09:36)</option>
-                        <option value="noon">Noon (09:36-14:24)</option>
-                        <option value="afternoon">Afternoon (14:24-19:12)</option>
-                        <option value="evening">Evening (19:12-24:00)</option>
+                        <option value="morning">Morning</option>
+                        <option value="mid-day">Mid-Day</option>
+                        <option value="afternoon">Afternoon</option>
+                        <option value="evening">Evening</option>
                     </select>
                 </div>
                 <div class="chart-container">
