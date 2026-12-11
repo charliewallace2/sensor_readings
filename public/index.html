@@ -50,12 +50,14 @@
 
         .temperature-controls {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 0.75rem;
             margin-bottom: 1rem;
         }
 
-        select {
+        select,
+        input[type="date"] {
             padding: 0.4rem 0.6rem;
             font: inherit;
         }
@@ -90,6 +92,10 @@
                         <option value="f">Fahrenheit</option>
                         <option value="c">Celsius</option>
                     </select>
+                    <label for="temperature-start-date">Start date</label>
+                    <input id="temperature-start-date" type="date">
+                    <label for="temperature-end-date">End date</label>
+                    <input id="temperature-end-date" type="date">
                 </div>
                 <div class="chart-container">
                     <canvas id="temperature-chart" aria-label="Temperature readings over time"></canvas>
@@ -97,16 +103,16 @@
             </article>
 
             <article class="chart-card">
-                <h2>Distance over time (centimeters)</h2>
+                <h2>Door position distribution (centimeters)</h2>
                 <div class="chart-container">
-                    <canvas id="distance-cm-chart" aria-label="Distance readings in centimeters"></canvas>
+                    <canvas id="distance-cm-chart" aria-label="Share of readings with the door open, half-open, and closed, classified in centimeters"></canvas>
                 </div>
             </article>
 
             <article class="chart-card">
-                <h2>Distance over time (inches)</h2>
+                <h2>Door position distribution (inch equivalents)</h2>
                 <div class="chart-container">
-                    <canvas id="distance-in-chart" aria-label="Distance readings in inches"></canvas>
+                    <canvas id="distance-in-chart" aria-label="Share of readings with the door open, half-open, and closed, with thresholds shown in centimeters and inches"></canvas>
                 </div>
             </article>
         </section>

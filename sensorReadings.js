@@ -50,23 +50,40 @@ async function createSensorReading({ temperatureF, temperatureC, distanceCm }) {
     );
 }
 
-async function getSensorReadings(metric, limit) {
+async function getSensorReadings(metric, limit, { startDate, endDate } = {}) {
     if (!Object.values(SENSOR_READING_METRICS).includes(metric)) {
         throw new Error("Unsupported sensor reading metric.");
     }
 
+    const conditions = [`${metric} IS NOT NULL`, "recorded_at IS NOT NULL"];
+    const parameters = [];
+    if (startDate) {
+        conditions.push("recorded_at >= ?");
+        parameters.push(startDate);
+    }
+    if (endDate) {
+        conditions.push("recorded_at < DATE_ADD(?, INTERVAL 1 DAY)");
+        parameters.push(endDate);
+    }
+
+    const hasDateRange = Boolean(startDate || endDate);
+    if (!hasDateRange) {
+        parameters.push(limit);
+    }
+
+    const limitClause = hasDateRange ? "" : "LIMIT ?";
     const rows = await query(
         `SELECT reading.recorded_at AS timestamp, reading.${metric} AS value
          FROM sensor_readings AS reading
          INNER JOIN (
              SELECT MAX(id) AS id
              FROM sensor_readings
-             WHERE ${metric} IS NOT NULL AND recorded_at IS NOT NULL
+             WHERE ${conditions.join(" AND ")}
              GROUP BY recorded_at
          ) AS latest ON latest.id = reading.id
          ORDER BY reading.recorded_at DESC, reading.id DESC
-         LIMIT ?`,
-        [limit]
+         ${limitClause}`,
+        parameters
     );
 
     return rows.reverse().map((row) => ({

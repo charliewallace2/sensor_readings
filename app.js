@@ -218,8 +218,29 @@ app.post("/sensor-data", handleSensorReading);
 
 function registerReadingRoute(path, metric, unit) {
     app.get(path, async (req, res) => {
+        const { startDate, endDate } = req.query;
+        if (
+            (startDate !== undefined && !isValidDateOnly(startDate)) ||
+            (endDate !== undefined && !isValidDateOnly(endDate))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Date filters must use the YYYY-MM-DD format."
+            });
+        }
+
+        if (startDate && endDate && startDate > endDate) {
+            return res.status(400).json({
+                success: false,
+                message: "Start date must be on or before the end date."
+            });
+        }
+
         try {
-            const readings = await getSensorReadings(metric, MAX_READINGS);
+            const readings = await getSensorReadings(metric, MAX_READINGS, {
+                startDate,
+                endDate
+            });
             res.json({ unit, readings });
         } catch (error) {
             console.error(`Could not load ${metric} readings:`, error.message);
@@ -229,6 +250,16 @@ function registerReadingRoute(path, metric, unit) {
             });
         }
     });
+}
+
+function isValidDateOnly(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value;
 }
 
 registerReadingRoute(

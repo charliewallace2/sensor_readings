@@ -1,8 +1,22 @@
 const temperatureUnit = document.getElementById("temperature-unit");
+const temperatureStartDate = document.getElementById("temperature-start-date");
+const temperatureEndDate = document.getElementById("temperature-end-date");
 const temperatureCanvas = document.getElementById("temperature-chart");
 const distanceCmCanvas = document.getElementById("distance-cm-chart");
 const distanceInCanvas = document.getElementById("distance-in-chart");
 const statusMessage = document.getElementById("dashboard-status");
+
+const distanceStateLabelsCm = [
+    "Open",
+    "Partially Open",
+    "Closed"
+];
+const distanceStateLabelsIn = [
+    "Open",
+    "Partially Open",
+    "Closed"
+];
+const distanceStateColors = ["#7f2339", "#e33474", "#f4b2d6"];
 
 const temperatureChart = new Chart(temperatureCanvas, {
     type: "line",
@@ -32,64 +46,54 @@ const temperatureChart = new Chart(temperatureCanvas, {
 });
 
 const distanceCmChart = new Chart(distanceCmCanvas, {
-    type: "scatter",
+    type: "pie",
     data: {
+        labels: distanceStateLabelsCm,
         datasets: [{
-            label: "Distance (cm)",
-            data: [],
-            backgroundColor: "#2a9d8f"
+            data: [0, 0, 0],
+            backgroundColor: distanceStateColors
         }]
     },
     options: {
         responsive: true,
         maintainAspectRatio: false,
-        scales: {
-            x: {
-                type: "linear",
-                title: { display: true, text: "Time" },
-                ticks: {
-                    callback: (value) => new Date(Number(value)).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit"
-                    })
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: (context) => {
+                        const total = context.dataset.data.reduce((sum, value) => sum + value, 0);
+                        const count = context.raw;
+                        const percentage = total ? (count / total * 100).toFixed(1) : "0.0";
+                        return `${context.label}: ${count} readings (${percentage}%)`;
+                    }
                 }
-            },
-            y: {
-                beginAtZero: true,
-                title: { display: true, text: "Distance (cm)" }
             }
         }
     }
 });
 
 const distanceInChart = new Chart(distanceInCanvas, {
-    type: "scatter",
+    type: "pie",
     data: {
+        labels: distanceStateLabelsIn,
         datasets: [{
-            label: "Distance (in)",
-            data: [],
-            backgroundColor: "#457b9d"
+            data: [0, 0, 0],
+            backgroundColor: distanceStateColors
         }]
     },
     options: {
         responsive: true,
         maintainAspectRatio: false,
-        scales: {
-            x: {
-                type: "linear",
-                title: { display: true, text: "Time" },
-                ticks: {
-                    callback: (value) => new Date(Number(value)).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit"
-                    })
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: (context) => {
+                        const total = context.dataset.data.reduce((sum, value) => sum + value, 0);
+                        const count = context.raw;
+                        const percentage = total ? (count / total * 100).toFixed(1) : "0.0";
+                        return `${context.label}: ${count} readings (${percentage}%)`;
+                    }
                 }
-            },
-            y: {
-                beginAtZero: true,
-                title: { display: true, text: "Distance (inches)" }
             }
         }
     }
@@ -113,7 +117,10 @@ function timeLabels(readings) {
         const time = new Date(reading.timestamp);
         return Number.isNaN(time.getTime())
             ? String(reading.timestamp)
-            : time.toLocaleTimeString([], {
+            : time.toLocaleString([], {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
                 hour: "2-digit",
                 minute: "2-digit",
                 second: "2-digit"
@@ -121,26 +128,59 @@ function timeLabels(readings) {
     });
 }
 
-function distancePoints(readings, conversionFactor = 1) {
-    return readings.map((reading) => {
-        const x = new Date(reading.timestamp).getTime();
-        const y = Number(reading.value) * conversionFactor;
-        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+function temperatureDateRange() {
+    const startValue = temperatureStartDate.value;
+    const endValue = temperatureEndDate.value;
+    if (startValue && endValue && startValue > endValue) {
+        return { error: "Start date must be on or before the end date." };
+    }
+
+    return { startDate: startValue, endDate: endValue };
+}
+
+function distanceStateCounts(readings) {
+    const counts = [0, 0, 0];
+    readings.forEach((reading) => {
+        const distance = Number(reading.value);
+        if (!Number.isFinite(distance) || distance < 0) {
             throw new Error("The server returned an invalid distance reading.");
         }
 
-        return { x, y };
+        if (distance <= 30) {
+            counts[0] += 1;
+        } else if (distance <= 60) {
+            counts[1] += 1;
+        } else {
+            counts[2] += 1;
+        }
     });
+    return counts;
 }
 
 async function refreshTemperatureChart() {
+    const range = temperatureDateRange();
+    if (range.error) {
+        statusMessage.textContent = range.error;
+        return;
+    }
+
     const unit = temperatureUnit.value;
     const endpoint = unit === "f"
         ? "/api/sensor-readings/temperature-f"
         : "/api/sensor-readings/temperature-c";
+    const query = new URLSearchParams();
+    if (range.startDate) {
+        query.set("startDate", range.startDate);
+    }
+    if (range.endDate) {
+        query.set("endDate", range.endDate);
+    }
+    const queryString = query.toString();
 
     try {
-        const readings = await loadReadings(endpoint);
+        const readings = await loadReadings(
+            queryString ? `${endpoint}?${queryString}` : endpoint
+        );
         temperatureChart.data.labels = timeLabels(readings);
         temperatureChart.data.datasets[0].label =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
@@ -149,9 +189,12 @@ async function refreshTemperatureChart() {
         temperatureChart.options.scales.y.title.text =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
         temperatureChart.update();
-        statusMessage.textContent = readings.length
-            ? `Updated ${new Date().toLocaleTimeString()}.`
+        const emptyMessage = range.startDate || range.endDate
+            ? "No temperature readings fall within the selected date range."
             : "No temperature readings have been recorded yet.";
+        statusMessage.textContent = readings.length
+            ? `Updated ${new Date().toLocaleTimeString()}. Showing ${readings.length} temperature reading(s).`
+            : emptyMessage;
     } catch (error) {
         console.error("Could not load temperature readings:", error);
         statusMessage.textContent = "Could not load temperature readings. Check the server and database configuration.";
@@ -161,12 +204,12 @@ async function refreshTemperatureChart() {
 async function loadDistanceCharts() {
     try {
         const readings = await loadReadings("/api/sensor-readings/distance-cm");
+        const counts = distanceStateCounts(readings);
 
-        distanceCmChart.data.datasets[0].data = distancePoints(readings);
+        distanceCmChart.data.datasets[0].data = counts;
         distanceCmChart.update();
 
-        distanceInChart.data.datasets[0].data =
-            distancePoints(readings, 1 / 2.54);
+        distanceInChart.data.datasets[0].data = [...counts];
         distanceInChart.update();
     } catch (error) {
         console.error("Could not load distance readings:", error);
@@ -175,6 +218,8 @@ async function loadDistanceCharts() {
 }
 
 temperatureUnit.addEventListener("change", refreshTemperatureChart);
+temperatureStartDate.addEventListener("change", refreshTemperatureChart);
+temperatureEndDate.addEventListener("change", refreshTemperatureChart);
 loadDistanceCharts();
 refreshTemperatureChart();
 window.setInterval(refreshTemperatureChart, 5000);
