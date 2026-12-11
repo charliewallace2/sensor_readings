@@ -219,7 +219,35 @@ function temperatureDateRange() {
         return { error: "Select a date to view temperature readings." };
     }
 
-    return { startDate: selectedDate, endDate: selectedDate };
+    const localStart = new Date(`${selectedDate}T00:00:00`);
+    if (!Number.isFinite(localStart.getTime()) || localDateString(localStart) !== selectedDate) {
+        return { error: "The selected date is invalid." };
+    }
+
+    const localEnd = new Date(localStart);
+    localEnd.setDate(localEnd.getDate() + 1);
+    const finalMillisecond = new Date(localEnd.getTime() - 1);
+
+    return {
+        selectedDate,
+        startDate: localStart.toISOString().slice(0, 10),
+        endDate: finalMillisecond.toISOString().slice(0, 10)
+    };
+}
+
+function localDateString(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function filterTemperatureReadingsByDate(readings, selectedDate) {
+    return readings.filter((reading) => {
+        const time = new Date(reading.timestamp);
+        if (!Number.isFinite(time.getTime())) {
+            throw new Error("The server returned a temperature reading with an invalid timestamp.");
+        }
+
+        return localDateString(time) === selectedDate;
+    });
 }
 
 function filterTemperatureReadingsByTime(readings) {
@@ -287,9 +315,13 @@ async function refreshTemperatureChart() {
         const readings = await loadReadings(
             queryString ? `${endpoint}?${queryString}` : endpoint
         );
-        const filteredReadings = filterTemperatureReadingsByTime(readings);
+        const selectedDayReadings = filterTemperatureReadingsByDate(
+            readings,
+            range.selectedDate
+        );
+        const filteredReadings = filterTemperatureReadingsByTime(selectedDayReadings);
         temperatureBuckets = aggregateTemperatureReadings(filteredReadings);
-        const distribution = temperatureDistribution(readings, unit);
+        const distribution = temperatureDistribution(selectedDayReadings, unit);
         temperatureChart.data.labels = temperatureBuckets.map((bucket) => bucket.label);
         temperatureChart.data.datasets[0].label =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
