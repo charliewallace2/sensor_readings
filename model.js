@@ -1,6 +1,7 @@
 const temperatureUnit = document.getElementById("temperature-unit");
 const temperatureStartDate = document.getElementById("temperature-start-date");
 const temperatureEndDate = document.getElementById("temperature-end-date");
+const temperatureTimeOfDay = document.getElementById("temperature-time-of-day");
 const temperatureCanvas = document.getElementById("temperature-chart");
 const distanceCmCanvas = document.getElementById("distance-cm-chart");
 const distanceInCanvas = document.getElementById("distance-in-chart");
@@ -17,6 +18,13 @@ const distanceStateLabelsIn = [
     "Closed (31.8+ in)"
 ];
 const distanceStateColors = ["#7f2339", "#e33474", "#f4b2d6"];
+const temperatureTimePeriods = [
+    { value: "morning", startMinute: 0, endMinute: 288 },
+    { value: "mid-morning", startMinute: 288, endMinute: 576 },
+    { value: "noon", startMinute: 576, endMinute: 864 },
+    { value: "afternoon", startMinute: 864, endMinute: 1152 },
+    { value: "evening", startMinute: 1152, endMinute: 1440 }
+];
 
 const temperatureChart = new Chart(temperatureCanvas, {
     type: "line",
@@ -138,6 +146,28 @@ function temperatureDateRange() {
     return { startDate: startValue, endDate: endValue };
 }
 
+function filterTemperatureReadingsByTime(readings) {
+    const selectedPeriod = temperatureTimeOfDay.value;
+    if (selectedPeriod === "all") {
+        return readings;
+    }
+
+    const period = temperatureTimePeriods.find(({ value }) => value === selectedPeriod);
+    if (!period) {
+        throw new Error("The selected time of day is invalid.");
+    }
+
+    return readings.filter((reading) => {
+        const time = new Date(reading.timestamp);
+        if (!Number.isFinite(time.getTime())) {
+            throw new Error("The server returned a temperature reading with an invalid timestamp.");
+        }
+
+        const minuteOfDay = time.getHours() * 60 + time.getMinutes();
+        return minuteOfDay >= period.startMinute && minuteOfDay < period.endMinute;
+    });
+}
+
 function distanceStateCounts(readings) {
     const counts = [0, 0, 0];
     readings.forEach((reading) => {
@@ -226,19 +256,23 @@ async function refreshTemperatureChart() {
         const readings = await loadReadings(
             queryString ? `${endpoint}?${queryString}` : endpoint
         );
-        temperatureChart.data.labels = timeLabels(readings);
+        const filteredReadings = filterTemperatureReadingsByTime(readings);
+        temperatureChart.data.labels = timeLabels(filteredReadings);
         temperatureChart.data.datasets[0].label =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
         temperatureChart.data.datasets[0].data =
-            readings.map((reading) => Number(reading.value));
+            filteredReadings.map((reading) => Number(reading.value));
         temperatureChart.options.scales.y.title.text =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
         temperatureChart.update();
-        const emptyMessage = range.startDate || range.endDate
-            ? "No temperature readings fall within the selected date range."
-            : "No temperature readings have been recorded yet.";
-        statusMessage.textContent = readings.length
-            ? `Updated ${new Date().toLocaleTimeString()}. Showing ${readings.length} temperature reading(s).`
+        let emptyMessage = "No temperature readings have been recorded yet.";
+        if (range.startDate || range.endDate) {
+            emptyMessage = "No temperature readings match the selected date/time filters.";
+        } else if (temperatureTimeOfDay.value !== "all") {
+            emptyMessage = "No temperature readings match the selected time of day.";
+        }
+        statusMessage.textContent = filteredReadings.length
+            ? `Updated ${new Date().toLocaleTimeString()}. Showing ${filteredReadings.length} temperature reading(s).`
             : emptyMessage;
     } catch (error) {
         console.error("Could not load temperature readings:", error);
@@ -266,6 +300,7 @@ async function loadDistanceCharts() {
 temperatureUnit.addEventListener("change", refreshTemperatureChart);
 temperatureStartDate.addEventListener("change", refreshTemperatureChart);
 temperatureEndDate.addEventListener("change", refreshTemperatureChart);
+temperatureTimeOfDay.addEventListener("change", refreshTemperatureChart);
 loadDistanceCharts();
 refreshTemperatureChart();
 window.setInterval(refreshTemperatureChart, 5000);

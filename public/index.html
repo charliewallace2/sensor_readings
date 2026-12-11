@@ -96,6 +96,15 @@
                     <input id="temperature-start-date" type="date">
                     <label for="temperature-end-date">End date</label>
                     <input id="temperature-end-date" type="date">
+                    <label for="temperature-time-of-day">Time of day</label>
+                    <select id="temperature-time-of-day">
+                        <option value="all">All times</option>
+                        <option value="morning">Morning (00:00-04:48)</option>
+                        <option value="mid-morning">Mid-Morning (04:48-09:36)</option>
+                        <option value="noon">Noon (09:36-14:24)</option>
+                        <option value="afternoon">Afternoon (14:24-19:12)</option>
+                        <option value="evening">Evening (19:12-24:00)</option>
+                    </select>
                 </div>
                 <div class="chart-container">
                     <canvas id="temperature-chart" aria-label="Temperature readings over time"></canvas>
@@ -103,14 +112,14 @@
             </article>
 
             <article class="chart-card">
-                <h2>Door position distribution (centimeters)</h2>
+                <h2>Door position distribution overall (centimeters)</h2>
                 <div class="chart-container">
                     <canvas id="distance-cm-chart" aria-label="Share of readings with the door open, half-open, and closed, classified in centimeters"></canvas>
                 </div>
             </article>
 
             <article class="chart-card">
-                <h2>Door position distribution (inches)</h2>
+                <h2>Door position distribution overall (inches)</h2>
                 <div class="chart-container">
                     <canvas id="distance-in-chart" aria-label="Share of readings with the door open, half-open, and closed, with thresholds shown in centimeters and inches"></canvas>
                 </div>
