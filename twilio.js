@@ -30,15 +30,15 @@ async function sendTextMessage(options = {}) {
     return message;
 }
 
-async function sendTemperatureAlert(temperatureF) {
+async function sendTemperatureAlert(temperatureC) {
     return await sendTextMessage({
-        body: `Temperature alert: the temperature has dropped to ${temperatureF.toFixed(1)}°F, below 60°F.`
+        body: `Temperature alert: the temperature has been below 15°C for 4 consecutive readings (currently ${temperatureC.toFixed(1)}°C).`
     });
 }
 
 async function sendDistanceAlert(distanceCm) {
     return await sendTextMessage({
-        body: `Distance alert: an object has stayed closer than 35 cm for more than 60 seconds (currently ${distanceCm.toFixed(1)} cm).`
+        body: `Distance alert: the distance has been below 20 cm for 4 consecutive readings (currently ${distanceCm.toFixed(1)} cm).`
     });
 }
 

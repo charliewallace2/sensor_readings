@@ -18,21 +18,23 @@ const publicDirectory = fileURLToPath(new URL("./public", import.meta.url));
 const dashboardPath = fileURLToPath(new URL("./public/index.html", import.meta.url));
 const modelPath = fileURLToPath(new URL("./model.js", import.meta.url));
 
-const TEMPERATURE_ALERT_LIMIT_F = 60;
-const DISTANCE_ALERT_LIMIT_CM = 35;
-const DISTANCE_ALERT_DURATION_MS = 60 * 1000;
-const MAX_DISTANCE_SAMPLE_GAP_MS = 5 * 1000;
+const TEMPERATURE_ALERT_LIMIT_C = 15;
+const DISTANCE_ALERT_LIMIT_CM = 20;
+const REQUIRED_CONSECUTIVE_READINGS = 4;
 const MAX_READINGS = 25;
 
-let temperatureIsBelowLimit = false;
-let temperatureConditionVersion = 0;
-let temperatureAlertSent = false;
-let temperatureAlertInProgress = false;
-let distanceBelowSince = null;
-let distanceLastSampleAt = null;
-let distanceConditionVersion = 0;
-let distanceAlertSent = false;
-let distanceAlertInProgress = false;
+const temperatureAlertState = {
+    consecutiveReadings: 0,
+    conditionVersion: 0,
+    sent: false,
+    inProgress: false
+};
+const distanceAlertState = {
+    consecutiveReadings: 0,
+    conditionVersion: 0,
+    sent: false,
+    inProgress: false
+};
 
 app.use(express.json());
 app.use(express.static(publicDirectory));
@@ -100,80 +102,74 @@ function isValidSensorReading(body) {
         body.distance_cm >= 0;
 }
 
-async function sendSensorAlerts({ temperatureF, distanceCm, now }) {
+function updateAlertState(state, conditionMet) {
+    if (!conditionMet) {
+        if (state.consecutiveReadings > 0) {
+            state.consecutiveReadings = 0;
+            state.conditionVersion += 1;
+            state.sent = false;
+        }
+        return null;
+    }
+
+    if (state.consecutiveReadings === 0) {
+        state.conditionVersion += 1;
+    }
+    state.consecutiveReadings += 1;
+
+    if (
+        state.consecutiveReadings < REQUIRED_CONSECUTIVE_READINGS ||
+        state.sent ||
+        state.inProgress
+    ) {
+        return null;
+    }
+
+    state.inProgress = true;
+    return state.conditionVersion;
+}
+
+async function sendSensorAlerts({ temperatureC, distanceCm }) {
     const failures = [];
-    const isTemperatureBelowLimit = temperatureF < TEMPERATURE_ALERT_LIMIT_F;
+    const temperatureVersion = updateAlertState(
+        temperatureAlertState,
+        temperatureC < TEMPERATURE_ALERT_LIMIT_C
+    );
+    const distanceVersion = updateAlertState(
+        distanceAlertState,
+        distanceCm < DISTANCE_ALERT_LIMIT_CM
+    );
+    const alerts = [];
 
-    if (isTemperatureBelowLimit !== temperatureIsBelowLimit) {
-        temperatureIsBelowLimit = isTemperatureBelowLimit;
-        temperatureConditionVersion += 1;
-        temperatureAlertSent = false;
+    if (temperatureVersion !== null) {
+        alerts.push({
+            name: "temperature",
+            state: temperatureAlertState,
+            version: temperatureVersion,
+            send: () => sendTemperatureAlert(temperatureC)
+        });
+    }
+    if (distanceVersion !== null) {
+        alerts.push({
+            name: "distance",
+            state: distanceAlertState,
+            version: distanceVersion,
+            send: () => sendDistanceAlert(distanceCm)
+        });
     }
 
-    if (isTemperatureBelowLimit) {
-        if (!temperatureAlertSent && !temperatureAlertInProgress) {
-            const conditionVersion = temperatureConditionVersion;
-            temperatureAlertInProgress = true;
-            try {
-                await sendTemperatureAlert(temperatureF);
-                if (
-                    temperatureIsBelowLimit &&
-                    conditionVersion === temperatureConditionVersion
-                ) {
-                    temperatureAlertSent = true;
-                }
-            } catch (error) {
-                console.error("Temperature alert SMS failed:", error.message);
-                failures.push("temperature");
-            } finally {
-                temperatureAlertInProgress = false;
+    for (const alert of alerts) {
+        try {
+            await alert.send();
+            if (alert.state.conditionVersion === alert.version) {
+                alert.state.sent = true;
             }
+        } catch (error) {
+            console.error(`${alert.name} alert SMS failed:`, error.message);
+            failures.push(alert.name);
+        } finally {
+            alert.state.inProgress = false;
         }
-    }
-
-    if (distanceCm < DISTANCE_ALERT_LIMIT_CM) {
-        if (
-            distanceLastSampleAt !== null &&
-            now - distanceLastSampleAt > MAX_DISTANCE_SAMPLE_GAP_MS
-        ) {
-            distanceBelowSince = null;
-            distanceAlertSent = false;
-            distanceConditionVersion += 1;
-        }
-
-        if (distanceBelowSince === null) {
-            distanceBelowSince = now;
-            distanceAlertSent = false;
-        }
-        distanceLastSampleAt = now;
-
-        if (
-            now - distanceBelowSince > DISTANCE_ALERT_DURATION_MS &&
-            !distanceAlertSent &&
-            !distanceAlertInProgress
-        ) {
-            const conditionVersion = distanceConditionVersion;
-            distanceAlertInProgress = true;
-            try {
-                await sendDistanceAlert(distanceCm);
-                if (
-                    distanceBelowSince !== null &&
-                    conditionVersion === distanceConditionVersion
-                ) {
-                    distanceAlertSent = true;
-                }
-            } catch (error) {
-                console.error("Distance alert SMS failed:", error.message);
-                failures.push("distance");
-            } finally {
-                distanceAlertInProgress = false;
-            }
-        }
-    } else {
-        distanceBelowSince = null;
-        distanceLastSampleAt = null;
-        distanceAlertSent = false;
-        distanceConditionVersion += 1;
     }
 
     return failures;
@@ -194,9 +190,8 @@ async function handleSensorReading(req, res) {
             distanceCm: req.body.distance_cm
         });
         const alertFailures = await sendSensorAlerts({
-            temperatureF: req.body.temperature_f,
-            distanceCm: req.body.distance_cm,
-            now: Date.now()
+            temperatureC: req.body.temperature_c,
+            distanceCm: req.body.distance_cm
         });
 
         res.status(201).json({

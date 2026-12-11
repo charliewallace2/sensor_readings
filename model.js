@@ -146,9 +146,9 @@ function distanceStateCounts(readings) {
             throw new Error("The server returned an invalid distance reading.");
         }
 
-        if (distance <= 30) {
+        if (distance <= 60) {
             counts[0] += 1;
-        } else if (distance <= 60) {
+        } else if (distance <= 80) {
             counts[1] += 1;
         } else {
             counts[2] += 1;
