@@ -85,7 +85,10 @@
         <section class="chart-grid" aria-label="Sensor charts">
             <article class="chart-card temperature-card">
                 <h2>Temperature over time</h2>
-                <p>Displays 15 minute intervals</p>
+                <p>
+                    Times use your browser's local time zone
+                    (<span id="temperature-timezone"></span>). Values are 15-minute averages.
+                </p>
                 <div class="temperature-controls">
                     <label for="temperature-unit">Display unit</label>
                     <select id="temperature-unit">
@@ -115,7 +118,7 @@
             <article class="chart-card">
                 <h2>Temperature distribution</h2>
                 <div class="chart-container">
-                    <canvas id="temperature-distribution-chart" aria-label="Distribution of 15-minute average temperatures for the selected date and time"></canvas>
+                    <canvas id="temperature-distribution-chart" aria-label="Distribution of all temperature readings for the selected date"></canvas>
                 </div>
             </article>
 

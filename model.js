@@ -4,7 +4,11 @@ const temperatureTimeOfDay = document.getElementById("temperature-time-of-day");
 const temperatureCanvas = document.getElementById("temperature-chart");
 const distanceCmCanvas = document.getElementById("distance-cm-chart");
 const temperatureDistributionCanvas = document.getElementById("temperature-distribution-chart");
+const temperatureTimezoneLabel = document.getElementById("temperature-timezone");
 const statusMessage = document.getElementById("dashboard-status");
+
+temperatureTimezoneLabel.textContent =
+    Intl.DateTimeFormat().resolvedOptions().timeZone || "browser local time";
 
 const distanceStateLabelsCm = [
     "Open (0 - 60 cm)",
@@ -105,7 +109,7 @@ const temperatureDistributionChart = new Chart(temperatureDistributionCanvas, {
                         const total = context.dataset.data.reduce((sum, value) => sum + value, 0);
                         const count = context.raw;
                         const percentage = total ? (count / total * 100).toFixed(1) : "0.0";
-                        return `${context.label}: ${count} 15-minute averages (${percentage}%)`;
+                        return `${context.label}: ${count} readings (${percentage}%)`;
                     }
                 }
             }
@@ -167,14 +171,18 @@ function aggregateTemperatureReadings(readings) {
         }));
 }
 
-function temperatureDistribution(buckets, unit) {
+function temperatureDistribution(readings, unit) {
     const labels = ["Range 1", "Range 2", "Range 3", "Range 4"];
     const counts = [0, 0, 0, 0];
-    if (!buckets.length) {
+    if (!readings.length) {
         return { labels, counts };
     }
 
-    const values = buckets.map((bucket) => bucket.average);
+    const values = readings.map((reading) => Number(reading.value));
+    if (values.some((value) => !Number.isFinite(value))) {
+        throw new Error("The server returned an invalid temperature reading.");
+    }
+
     let minimum = values.reduce((current, value) => Math.min(current, value), Infinity);
     let maximum = values.reduce((current, value) => Math.max(current, value), -Infinity);
     if (minimum === maximum) {
@@ -281,7 +289,7 @@ async function refreshTemperatureChart() {
         );
         const filteredReadings = filterTemperatureReadingsByTime(readings);
         temperatureBuckets = aggregateTemperatureReadings(filteredReadings);
-        const distribution = temperatureDistribution(temperatureBuckets, unit);
+        const distribution = temperatureDistribution(readings, unit);
         temperatureChart.data.labels = temperatureBuckets.map((bucket) => bucket.label);
         temperatureChart.data.datasets[0].label =
             unit === "f" ? "Temperature (°F)" : "Temperature (°C)";
@@ -297,7 +305,7 @@ async function refreshTemperatureChart() {
             ? "No temperature readings were recorded on the selected date."
             : "No temperature readings match the selected date and time.";
         statusMessage.textContent = temperatureBuckets.length
-            ? `Updated ${new Date().toLocaleTimeString()}. Showing ${temperatureBuckets.length} 15-minute average(s) from ${filteredReadings.length} reading(s).`
+            ? `Updated ${new Date().toLocaleTimeString()}`
             : emptyMessage;
     } catch (error) {
         console.error("Could not load temperature readings:", error);
